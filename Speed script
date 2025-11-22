@@ -1,0 +1,116 @@
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"))()
+local Window = Library.CreateLib("Speed GUI", "DarkTheme")
+local Tab = Window:NewTab("Main")
+local Section = Tab:NewSection("Main")
+
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+
+local speed = 16
+local turbo = false
+
+local function updateSpeed(label)
+    humanoid.WalkSpeed = turbo and speed*2 or speed
+    if label then
+        label:UpdateLabel("Current Speed: "..math.floor(speed))
+    end
+end
+
+local SpeedLabel = Section:NewLabel("Current Speed: "..speed)
+
+Section:NewButton("+10 Speed", "Increase speed by 10", function()
+    speed = speed + 10
+    updateSpeed(SpeedLabel)
+end)
+
+Section:NewButton("-10 Speed", "Decrease speed by 10", function()
+    speed = math.max(speed-10,0)
+    updateSpeed(SpeedLabel)
+end)
+
+Section:NewButton("Reset Speed", "Reset speed to default", function()
+    speed = 16
+    turbo = false
+    updateSpeed(SpeedLabel)
+end)
+
+local turboToggle = Section:NewToggle("Turbo Mode", "Doubles your speed", function(state)
+    turbo = state
+    updateSpeed(SpeedLabel)
+end)
+
+Section:NewSlider("Set Speed Slider", "Adjust speed", 1000, speed, function(value)
+    speed = value
+    updateSpeed(SpeedLabel)
+end)
+
+Section:NewTextBox("Set Speed", "Type your desired speed", function(txt)
+    local n = tonumber(txt)
+    if n then
+        speed = n
+        updateSpeed(SpeedLabel)
+    end
+end)
+
+Section:NewKeybind("Toggle GUI", "Toggle GUI visibility", Enum.KeyCode.F, function()
+    Library:ToggleUI()
+end)
+
+local dropdown = Section:NewDropdown("Dropdown","Select Option", {"Option 1", "Option 2"}, function(option)
+    print("Selected:", option)
+end)
+
+Section:NewButton("Update Dropdown", "Refresh dropdown options", function()
+    dropdown:Refresh({"Option 3","Option 4"})
+end)
+
+Section:NewColorPicker("Pick Color", "Choose a color", Color3.fromRGB(255,255,255), function(color)
+    print("Color picked:", color)
+end)
+
+player.CharacterAdded:Connect(function(char)
+    humanoid = char:WaitForChild("Humanoid")
+    updateSpeed(SpeedLabel)
+end)
+
+updateSpeed(SpeedLabel)
+
+local UIS = game:GetService("UserInputService")
+local dragging = false
+local dragInput, dragStart, startPos
+local frame = Window.MainFrame
+
+local function update(input)
+    local delta = input.Position - dragStart
+    frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X,
+                               startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+
+frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or
+       input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+frame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or
+       input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        update(input)
+    end
+end)
